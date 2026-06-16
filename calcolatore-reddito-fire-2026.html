@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calcolatore spesa sostenibile – Reddito in FIRE</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #f5f5f3;
+    color: #1a1a18;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 0.5px solid #e0ded6;
+    padding: 2rem 2rem 2.25rem;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .card-title {
+    font-size: 20px;
+    font-weight: 500;
+    color: #1a1a18;
+    margin-bottom: 0.25rem;
+  }
+
+  .card-subtitle {
+    font-size: 14px;
+    color: #6b6b67;
+    margin-bottom: 1.75rem;
+    line-height: 1.5;
+  }
+
+  .field {
+    margin-bottom: 1.25rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1a1a18;
+    margin-bottom: 3px;
+  }
+
+  .field .hint {
+    display: block;
+    font-size: 12px;
+    color: #6b6b67;
+    margin-bottom: 7px;
+    line-height: 1.4;
+  }
+
+  .field input[type="text"],
+  .field input[type="number"] {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 15px;
+    border: 0.5px solid #c8c6bc;
+    border-radius: 8px;
+    background: #fff;
+    color: #1a1a18;
+    outline: none;
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+  }
+
+  .field input[type="number"]::-webkit-inner-spin-button,
+  .field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .field input:focus {
+    border-color: #378add;
+    box-shadow: 0 0 0 3px rgba(55, 138, 221, 0.12);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .toggle-row { display: flex; gap: 8px; }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 9px 0;
+    font-size: 13px;
+    border: 0.5px solid #c8c6bc;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #fff;
+    color: #6b6b67;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .toggle-btn.active {
+    background: #e6f1fb;
+    color: #185fa5;
+    border-color: transparent;
+    font-weight: 500;
+  }
+
+  .divider {
+    border: none;
+    border-top: 0.5px solid #e0ded6;
+    margin: 1.75rem 0;
+  }
+
+  .results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .result-card {
+    background: #f5f5f3;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+
+  .result-label {
+    font-size: 12px;
+    color: #6b6b67;
+    margin-bottom: 6px;
+  }
+
+  .result-value {
+    font-size: 26px;
+    font-weight: 500;
+    color: #1a1a18;
+  }
+
+  .result-value.highlight { color: #0f6e56; }
+
+  .error-msg {
+    font-size: 13px;
+    color: #a32d2d;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .footer-note {
+    font-size: 11px;
+    color: #9a9890;
+    margin-top: 1.25rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 1.5rem 1.25rem; }
+    .results { grid-template-columns: 1fr; }
+    .result-value { font-size: 22px; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 class="card-title">Quanto posso spendere ogni anno?</h1>
+  <p class="card-subtitle">Inserisci i tuoi dati per calcolare la spesa annua sostenibile e il tasso di prelievo sul tuo patrimonio.</p>
+
+  <div class="field">
+    <label for="capitale">Capitale disponibile (€)</label>
+    <span class="hint">Il valore attuale del tuo portafoglio o patrimonio da decumulare</span>
+    <input type="text" id="capitale" value="100.000" inputmode="numeric" autocomplete="off" />
+  </div>
+
+  <div class="two-col">
+    <div class="field">
+      <label for="nominale">Rendimento nominale atteso (%)</label>
+      <span class="hint">Rendimento lordo annuo atteso del portafoglio</span>
+      <input type="number" id="nominale" value="9" min="-5" max="20" step="0.1" />
+    </div>
+    <div class="field">
+      <label for="inflazione">Inflazione attesa (%)</label>
+      <span class="hint">Tasso di inflazione annuo che prevedi nel tempo</span>
+      <input type="number" id="inflazione" value="4" min="0" max="20" step="0.1" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="anni">Durata del decumulo (anni)</label>
+    <span class="hint">Per quanti anni vuoi che il capitale duri — es. 20, 25, 30 anni</span>
+    <input type="number" id="anni" value="20" min="1" max="60" step="1" />
+  </div>
+
+  <div class="field">
+    <label for="finale">Capitale finale desiderato (€)</label>
+    <span class="hint">Quanto vuoi lasciare al termine del periodo — inserisci 0 se vuoi esaurire tutto</span>
+    <input type="text" id="finale" value="0" inputmode="numeric" autocomplete="off" />
+  </div>
+
+  <div class="field">
+    <label>Quando avviene il primo prelievo?</label>
+    <span class="hint">Scegli se ritirare i soldi a inizio o a fine di ogni anno</span>
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="btn-inizio" onclick="setTipo(1)">Inizio anno</button>
+      <button class="toggle-btn" id="btn-fine" onclick="setTipo(0)">Fine anno</button>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <div class="results">
+    <div class="result-card">
+      <p class="result-label">Spesa annua reale sostenibile</p>
+      <p class="result-value highlight" id="out-spesa">—</p>
+    </div>
+    <div class="result-card">
+      <p class="result-label">Tasso di prelievo annuale</p>
+      <p class="result-value" id="out-tasso">—</p>
+    </div>
+  </div>
+
+  <p class="error-msg" id="err-msg">Verifica i valori inseriti: il capitale deve essere positivo e la durata almeno 1 anno.</p>
+
+  <p class="footer-note">Il rendimento reale è calcolato automaticamente con la formula di Fisher: (1 + nominale) / (1 + inflazione) − 1. I calcoli si basano sulla formula di rendita finanziaria (PMT).</p>
+</div>
+
+<script>
+  let tipo = 1;
+
+  function fmtInput(val) {
+    if (isNaN(val)) return '';
+    return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 }).format(val);
+  }
+
+  function parseEuro(str) {
+    const n = parseInt(String(str).replace(/\D/g, ''), 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function setupEuroInput(id) {
+    const el = document.getElementById(id);
+    el.addEventListener('input', function () {
+      const raw = parseEuro(el.value);
+      const pos = el.selectionStart;
+      const prevLen = el.value.length;
+      el.value = raw > 0 ? fmtInput(raw) : '0';
+      const diff = el.value.length - prevLen;
+      el.setSelectionRange(pos + diff, pos + diff);
+      calcola();
+    });
+  }
+
+  setupEuroInput('capitale');
+  setupEuroInput('finale');
+
+  function setTipo(v) {
+    tipo = v;
+    document.getElementById('btn-inizio').classList.toggle('active', v === 1);
+    document.getElementById('btn-fine').classList.toggle('active', v === 0);
+    calcola();
+  }
+
+  function pmt(rate, nper, pv, fv, type) {
+    if (rate === 0) return -(pv + fv) / nper;
+    const pvif = Math.pow(1 + rate, nper);
+    let result = rate / (pvif - 1) * -(pv * pvif + fv);
+    if (type === 1) result /= (1 + rate);
+    return result;
+  }
+
+  function fmtEuro(val) {
+    return new Intl.NumberFormat('it-IT', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0
+    }).format(val);
+  }
+
+  function calcola() {
+    const capitale   = parseEuro(document.getElementById('capitale').value);
+    const nominale   = parseFloat(document.getElementById('nominale').value) / 100;
+    const inflazione = parseFloat(document.getElementById('inflazione').value) / 100;
+    const anni       = parseInt(document.getElementById('anni').value);
+    const finale     = parseEuro(document.getElementById('finale').value);
+    const err        = document.getElementById('err-msg');
+
+    if (isNaN(nominale) || isNaN(inflazione) || isNaN(anni) || capitale <= 0 || anni < 1) {
+      document.getElementById('out-spesa').textContent = '—';
+      document.getElementById('out-tasso').textContent = '—';
+      err.style.display = 'block';
+      return;
+    }
+
+    err.style.display = 'none';
+
+    // Formula di Fisher: rendimento reale
+    const reale = (1 + nominale) / (1 + inflazione) - 1;
+
+    const spesa = Math.abs(pmt(reale, anni, capitale, -finale, tipo));
+    const tasso = spesa / capitale;
+
+    document.getElementById('out-spesa').textContent = fmtEuro(spesa);
+    document.getElementById('out-tasso').textContent = (tasso * 100).toFixed(2).replace('.', ',') + '%';
+  }
+
+  ['nominale', 'inflazione', 'anni'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', calcola);
+  });
+
+  calcola();
+</script>
+</body>
+</html>
